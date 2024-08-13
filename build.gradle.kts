@@ -22,6 +22,21 @@ allprojects {
     mavenCentral()
     maven(url = "https://oss.sonatype.org/content/repositories/snapshots")
     gradlePluginPortal()
+    maven {
+      url =
+        if (System.getenv("REPOSITORY_URL") != null) {
+          // REPOSITORY_URL is defined in .github/workflows/build.yml
+          uri(System.getenv("REPOSITORY_URL"))
+        } else {
+          uri("file://${rootProject.buildDir}/ci-repo")
+        }
+      if (System.getenv("GITHUB_TOKEN") != null) {
+        credentials {
+          username = System.getenv("GITHUB_ACTOR")
+          password = System.getenv("GITHUB_TOKEN")
+        }
+      }
+    }
   }
   configureSpotless()
 }
