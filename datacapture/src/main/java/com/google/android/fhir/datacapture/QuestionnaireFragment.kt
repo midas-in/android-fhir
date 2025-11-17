@@ -1,5 +1,5 @@
 /*
- * Copyright 2023-2024 Google LLC
+ * Copyright 2023-2025 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -126,6 +126,14 @@ class QuestionnaireFragment : Fragment() {
     viewModel.setOnNextButtonClickListener {
       lifecycleScope.launch {
         if (viewModel.hasRequiredFieldValidationErrors()){
+          showDialogue()
+        }
+      }
+    }
+
+    viewModel.setOnReviewButtonClickListener {
+      lifecycleScope.launch {
+        if (viewModel.hasRequiredFieldValidationErrors()) {
           showDialogue()
         }
       }

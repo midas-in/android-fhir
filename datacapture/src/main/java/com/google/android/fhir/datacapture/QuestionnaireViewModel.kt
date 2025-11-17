@@ -1,5 +1,5 @@
 /*
- * Copyright 2023-2024 Google LLC
+ * Copyright 2023-2025 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -238,6 +238,7 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
 
   private var onSubmitButtonClickListener: () -> Unit = {}
   private var onNextButtonClickListener: () -> Unit = {}
+  private var onReviewButtonClickListener: () -> Unit = {}
 
   private var onCancelButtonClickListener: () -> Unit = {}
 
@@ -553,6 +554,7 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
       when (entryMode) {
         EntryMode.PRIOR_EDIT,
         EntryMode.SEQUENTIAL, -> {
+          onReviewButtonClickListener.invoke()
           validateCurrentPageItems { isInReviewModeFlow.value = true }
         }
         EntryMode.RANDOM -> {
@@ -574,6 +576,10 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
 
   internal fun setOnNextButtonClickListener(onClickAction: () -> Unit) {
     onNextButtonClickListener = onClickAction
+  }
+
+  internal fun setOnReviewButtonClickListener(onClickAction: () -> Unit) {
+    onReviewButtonClickListener = onClickAction
   }
 
   internal fun setShowSubmitButtonFlag(showSubmitButton: Boolean) {
