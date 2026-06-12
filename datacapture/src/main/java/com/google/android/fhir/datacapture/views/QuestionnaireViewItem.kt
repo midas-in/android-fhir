@@ -259,4 +259,22 @@ data class QuestionnaireViewItem(
     }
     return validationResult == other.validationResult
   }
+
+  /**
+   * Returns whether this [QuestionnaireViewItem] and the `other` [QuestionnaireViewItem] have the
+   * same [enabledAnswerOptions].
+   *
+   * This is useful for determining if the [QuestionnaireViewItem] has outdated answer options
+   * (e.g. because an answer elsewhere toggled options via answerOptionsToggleExpression or changed
+   * the result of an answerExpression) and therefore needs to be updated in the [RecyclerView] UI.
+   */
+  internal fun hasTheSameEnabledAnswerOptions(other: QuestionnaireViewItem) =
+    enabledAnswerOptions.size == other.enabledAnswerOptions.size &&
+      enabledAnswerOptions
+        .zip(other.enabledAnswerOptions) { option, otherOption ->
+          option.value != null &&
+            otherOption.value != null &&
+            option.value.equalsShallow(otherOption.value)
+        }
+        .all { it }
 }

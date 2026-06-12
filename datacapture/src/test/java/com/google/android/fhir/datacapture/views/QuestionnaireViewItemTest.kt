@@ -523,6 +523,92 @@ class QuestionnaireViewItemTest {
   }
 
   @Test
+  fun `hasTheSameEnabledAnswerOptions() should return true for the same answer options`() {
+    assertThat(
+        QuestionnaireViewItem(
+            Questionnaire.QuestionnaireItemComponent(),
+            QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+            validationResult = NotValidated,
+            answersChangedCallback = { _, _, _, _ -> },
+            enabledAnswerOptions =
+              listOf(
+                Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("North Goa")),
+                Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("South Goa")),
+              ),
+          )
+          .hasTheSameEnabledAnswerOptions(
+            QuestionnaireViewItem(
+              Questionnaire.QuestionnaireItemComponent(),
+              QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+              validationResult = NotValidated,
+              answersChangedCallback = { _, _, _, _ -> },
+              enabledAnswerOptions =
+                listOf(
+                  Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("North Goa")),
+                  Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("South Goa")),
+                ),
+            ),
+          ),
+      )
+      .isTrue()
+  }
+
+  @Test
+  fun `hasTheSameEnabledAnswerOptions() should return false for different answer options`() {
+    assertThat(
+        QuestionnaireViewItem(
+            Questionnaire.QuestionnaireItemComponent(),
+            QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+            validationResult = NotValidated,
+            answersChangedCallback = { _, _, _, _ -> },
+            enabledAnswerOptions =
+              listOf(
+                Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("North Goa")),
+              ),
+          )
+          .hasTheSameEnabledAnswerOptions(
+            QuestionnaireViewItem(
+              Questionnaire.QuestionnaireItemComponent(),
+              QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+              validationResult = NotValidated,
+              answersChangedCallback = { _, _, _, _ -> },
+              enabledAnswerOptions =
+                listOf(
+                  Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("Belagavi")),
+                ),
+            ),
+          ),
+      )
+      .isFalse()
+  }
+
+  @Test
+  fun `hasTheSameEnabledAnswerOptions() should return false for different answer option list sizes`() {
+    assertThat(
+        QuestionnaireViewItem(
+            Questionnaire.QuestionnaireItemComponent(),
+            QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+            validationResult = NotValidated,
+            answersChangedCallback = { _, _, _, _ -> },
+            enabledAnswerOptions = emptyList(),
+          )
+          .hasTheSameEnabledAnswerOptions(
+            QuestionnaireViewItem(
+              Questionnaire.QuestionnaireItemComponent(),
+              QuestionnaireResponse.QuestionnaireResponseItemComponent(),
+              validationResult = NotValidated,
+              answersChangedCallback = { _, _, _, _ -> },
+              enabledAnswerOptions =
+                listOf(
+                  Questionnaire.QuestionnaireItemAnswerOptionComponent(StringType("North Goa")),
+                ),
+            ),
+          ),
+      )
+      .isFalse()
+  }
+
+  @Test
   fun `hasTheSameResponse() should return true for the same question text`() {
     assertThat(
         QuestionnaireViewItem(

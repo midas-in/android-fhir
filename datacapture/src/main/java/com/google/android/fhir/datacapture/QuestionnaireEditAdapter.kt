@@ -359,7 +359,8 @@ internal object DiffCallbacks {
       ): Boolean {
         return oldItem.item.hasTheSameItem(newItem.item) &&
           oldItem.item.hasTheSameResponse(newItem.item) &&
-          oldItem.item.hasTheSameValidationResult(newItem.item)
+          oldItem.item.hasTheSameValidationResult(newItem.item) &&
+          oldItem.item.hasTheSameEnabledAnswerOptions(newItem.item)
       }
     }
 }
