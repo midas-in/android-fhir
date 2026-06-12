@@ -242,6 +242,8 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
 
   private var onCancelButtonClickListener: () -> Unit = {}
 
+  private var submissionInProgress = false
+
   /** Flag to show/hide cancel button. Default is false */
   private var shouldShowCancelButton =
     state[QuestionnaireFragment.EXTRA_SHOW_CANCEL_BUTTON] ?: false
@@ -499,9 +501,11 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
         }
       }
 
-  internal fun hasRequiredFieldValidationErrors() : Boolean {
+  internal fun hasRequiredFieldValidationErrors(): Boolean {
     return currentPageItems.filterIsInstance<QuestionnaireAdapterItem.Question>().any {
-      (it.item.questionnaireItem.required && (it.item.validationResult is NotValidated || it.item.validationResult is Invalid) && it.item.answers.isEmpty())
+      (it.item.questionnaireItem.required &&
+        (it.item.validationResult is NotValidated || it.item.validationResult is Invalid) &&
+        it.item.answers.isEmpty())
     }
   }
 
@@ -568,6 +572,12 @@ internal class QuestionnaireViewModel(application: Application, state: SavedStat
 
   internal fun setOnSubmitButtonClickListener(onClickAction: () -> Unit) {
     onSubmitButtonClickListener = onClickAction
+  }
+
+  internal fun isSubmissionInProgress(): Boolean = submissionInProgress
+
+  internal fun setSubmissionInProgress(inProgress: Boolean) {
+    submissionInProgress = inProgress
   }
 
   internal fun setOnCancelButtonClickListener(onClickAction: () -> Unit) {

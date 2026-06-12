@@ -1,5 +1,5 @@
 /*
- * Copyright 2023-2024 Google LLC
+ * Copyright 2023-2025 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,7 @@ import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkInfo.State.BLOCKED
@@ -67,11 +68,12 @@ object Sync {
   inline fun <reified W : FhirSyncWorker> oneTimeSync(
     context: Context,
     retryConfiguration: RetryConfiguration? = defaultRetryConfiguration,
+    expedited: OutOfQuotaPolicy? = null,
   ): Flow<CurrentSyncJobStatus> {
     val uniqueWorkName = "${W::class.java.name}-oneTimeSync"
     val flow = getWorkerInfo(context, uniqueWorkName)
     val oneTimeWorkRequest =
-      createOneTimeWorkRequest(retryConfiguration, W::class.java, uniqueWorkName)
+      createOneTimeWorkRequest(retryConfiguration, W::class.java, uniqueWorkName, expedited)
     WorkManager.getInstance(context)
       .enqueueUniqueWork(
         uniqueWorkName,
@@ -206,6 +208,7 @@ object Sync {
     retryConfiguration: RetryConfiguration?,
     clazz: Class<W>,
     uniqueWorkName: String,
+    expedited: OutOfQuotaPolicy? = null,
   ): OneTimeWorkRequest {
     val oneTimeWorkRequestBuilder = OneTimeWorkRequest.Builder(clazz)
     retryConfiguration?.let {
@@ -214,6 +217,9 @@ object Sync {
         it.backoffCriteria.backoffDelay,
         it.backoffCriteria.timeUnit,
       )
+      if (expedited != null) {
+        oneTimeWorkRequestBuilder.setExpedited(expedited)
+      }
       oneTimeWorkRequestBuilder.setInputData(
         Data.Builder()
           .putInt(MAX_RETRIES_ALLOWED, it.maxRetries)

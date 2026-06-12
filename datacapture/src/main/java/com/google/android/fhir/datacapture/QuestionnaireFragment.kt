@@ -106,26 +106,34 @@ class QuestionnaireFragment : Fragment() {
         .show(requireActivity().supportFragmentManager, QuestionnaireCancelDialogFragment.TAG)
     }
     viewModel.setOnSubmitButtonClickListener {
+      if (viewModel.isSubmissionInProgress()) {
+        return@setOnSubmitButtonClickListener
+      }
       lifecycleScope.launch {
-        viewModel.validateQuestionnaireAndUpdateUI().let { validationMap ->
-          if (validationMap.values.flatten().filterIsInstance<Invalid>().isEmpty()) {
-            setFragmentResult(SUBMIT_REQUEST_KEY, Bundle.EMPTY)
-          } else {
-            val errorViewModel: QuestionnaireValidationErrorViewModel by activityViewModels()
-            errorViewModel.setQuestionnaireAndValidation(viewModel.questionnaire, validationMap)
-            QuestionnaireValidationErrorMessageDialogFragment()
-              .show(
-                requireActivity().supportFragmentManager,
-                QuestionnaireValidationErrorMessageDialogFragment.TAG,
-              )
+        viewModel.setSubmissionInProgress(true)
+        try {
+          viewModel.validateQuestionnaireAndUpdateUI().let { validationMap ->
+            if (validationMap.values.flatten().filterIsInstance<Invalid>().isEmpty()) {
+              setFragmentResult(SUBMIT_REQUEST_KEY, Bundle.EMPTY)
+            } else {
+              val errorViewModel: QuestionnaireValidationErrorViewModel by activityViewModels()
+              errorViewModel.setQuestionnaireAndValidation(viewModel.questionnaire, validationMap)
+              QuestionnaireValidationErrorMessageDialogFragment()
+                .show(
+                  requireActivity().supportFragmentManager,
+                  QuestionnaireValidationErrorMessageDialogFragment.TAG,
+                )
+            }
           }
+        } finally {
+          viewModel.setSubmissionInProgress(false)
         }
       }
     }
 
     viewModel.setOnNextButtonClickListener {
       lifecycleScope.launch {
-        if (viewModel.hasRequiredFieldValidationErrors()){
+        if (viewModel.hasRequiredFieldValidationErrors()) {
           showDialogue()
         }
       }
@@ -288,9 +296,7 @@ class QuestionnaireFragment : Fragment() {
     AlertDialog.Builder(requireContext())
       .setTitle(R.string.note)
       .setMessage(R.string.validation_dialogue_note)
-      .setPositiveButton(R.string.ok) { dialog, _ ->
-        dialog.dismiss()
-      }
+      .setPositiveButton(R.string.ok) { dialog, _ -> dialog.dismiss() }
       .create()
       .show()
   }

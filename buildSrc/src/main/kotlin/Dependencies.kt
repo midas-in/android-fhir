@@ -1,5 +1,5 @@
 /*
- * Copyright 2023-2024 Google LLC
+ * Copyright 2023-2025 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -144,7 +144,7 @@ object Dependencies {
     }
 
     const val androidFhirCommon = "0.1.0-alpha05-preview3-build1-SNAPSHOT"
-    const val androidFhirEngine = "1.0.0-preview11-build1-SNAPSHOT"
+    const val androidFhirEngine = "1.0.0-preview11-build2-SNAPSHOT"
     const val androidFhirKnowledge = "0.1.0-alpha03-preview5-build1-SNAPSHOT"
     const val apacheCommonsCompress = "1.21"
     const val desugarJdkLibs = "2.0.3"
@@ -162,7 +162,7 @@ object Dependencies {
     const val jackson = "2.13.5"
 
     // Maximum Jackson Core library version that supports Android API Level 24:
-    const val jacksonCore = "2.15.2"
+    const val jacksonCore = "2.12.5"
 
     const val jsonToolsPatch = "1.13"
     const val jsonAssert = "1.5.1"
