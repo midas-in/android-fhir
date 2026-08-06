@@ -54,7 +54,9 @@ object Releases {
 
   object DataCapture : LibraryArtifact {
     override val artifactId = "data-capture"
-    override val version = "1.1.0-preview12-build7-SNAPSHOT"
+    // build8: submit button holds its lock until the client is done with the response it was handed,
+    // so repeated taps can no longer register the same case twice.
+    override val version = "1.1.0-preview12-build8-SNAPSHOT"
     override val name = "Android FHIR Structured Data Capture Library"
   }
 

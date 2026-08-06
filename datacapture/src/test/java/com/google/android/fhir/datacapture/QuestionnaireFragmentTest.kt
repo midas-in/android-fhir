@@ -16,6 +16,7 @@
 
 package com.google.android.fhir.datacapture
 
+import android.os.Looper
 import android.os.Build
 import android.view.View
 import android.widget.Button
@@ -40,6 +41,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
@@ -479,6 +481,111 @@ class QuestionnaireFragmentTest {
     ): QuestionnaireFragment.QuestionnaireItemViewHolderFactoryMatchersProvider {
       return QuestionnaireItemViewHolderFactoryMatchersProviderTestImpl
     }
+  }
+
+  /**
+   * The submit button must hand over exactly one response no matter how often it is tapped.
+   *
+   * The lock used to be released as soon as the response was dispatched, which left the button live
+   * for the whole time the client spent extracting and saving it — so a second tap in that window
+   * submitted the same questionnaire again and the client registered a duplicate record. The idle()
+   * between the two clicks below is what makes this deterministic: it lets the first click's
+   * coroutine run to completion (validate, dispatch, release-or-hold) before the second click, which
+   * is precisely the window that regressed.
+   */
+  @Test
+  fun `should dispatch a single submission when the submit button is clicked repeatedly`() {
+    val questionnaire =
+      Questionnaire().apply {
+        id = "a-questionnaire"
+        addItem(
+          Questionnaire.QuestionnaireItemComponent().apply {
+            linkId = "a-link-id"
+            type = Questionnaire.QuestionnaireItemType.BOOLEAN
+          },
+        )
+      }
+    val scenario =
+      launchFragmentInContainer<QuestionnaireFragment>(
+        QuestionnaireFragment.builder()
+          .setQuestionnaire(parser.encodeResourceToString(questionnaire))
+          .buildArgs(),
+      )
+    scenario.moveToState(Lifecycle.State.RESUMED)
+
+    var submissionCount = 0
+    scenario.withFragment {
+      parentFragmentManager.setFragmentResultListener(
+        QuestionnaireFragment.SUBMIT_REQUEST_KEY,
+        this,
+      ) { _, _ ->
+        submissionCount++
+      }
+    }
+
+    fun clickSubmit() =
+      scenario.withFragment {
+        requireView().findViewById<Button>(R.id.submit_questionnaire).performClick()
+      }
+
+    clickSubmit()
+    shadowOf(Looper.getMainLooper()).idle()
+    assertThat(submissionCount).isEqualTo(1)
+
+    // The client is now busy with the response it was just handed. Every further tap must be
+    // swallowed rather than submitting the same questionnaire again.
+    repeat(4) {
+      clickSubmit()
+      shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    assertThat(submissionCount).isEqualTo(1)
+  }
+
+  /** A client that abandons the response has to be able to hand the button back to the user. */
+  @Test
+  fun `should allow submission again after releaseSubmissionLock`() {
+    val questionnaire =
+      Questionnaire().apply {
+        id = "a-questionnaire"
+        addItem(
+          Questionnaire.QuestionnaireItemComponent().apply {
+            linkId = "a-link-id"
+            type = Questionnaire.QuestionnaireItemType.BOOLEAN
+          },
+        )
+      }
+    val scenario =
+      launchFragmentInContainer<QuestionnaireFragment>(
+        QuestionnaireFragment.builder()
+          .setQuestionnaire(parser.encodeResourceToString(questionnaire))
+          .buildArgs(),
+      )
+    scenario.moveToState(Lifecycle.State.RESUMED)
+
+    var submissionCount = 0
+    scenario.withFragment {
+      parentFragmentManager.setFragmentResultListener(
+        QuestionnaireFragment.SUBMIT_REQUEST_KEY,
+        this,
+      ) { _, _ ->
+        submissionCount++
+      }
+    }
+
+    scenario.withFragment {
+      requireView().findViewById<Button>(R.id.submit_questionnaire).performClick()
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    assertThat(submissionCount).isEqualTo(1)
+
+    scenario.withFragment { releaseSubmissionLock() }
+    scenario.withFragment {
+      requireView().findViewById<Button>(R.id.submit_questionnaire).performClick()
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+
+    assertThat(submissionCount).isEqualTo(2)
   }
 
   object QuestionnaireItemViewHolderFactoryMatchersProviderTestImpl :

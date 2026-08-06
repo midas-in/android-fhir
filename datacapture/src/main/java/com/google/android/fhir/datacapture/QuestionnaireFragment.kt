@@ -21,6 +21,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.view.ContextThemeWrapper
@@ -106,14 +107,19 @@ class QuestionnaireFragment : Fragment() {
         .show(requireActivity().supportFragmentManager, QuestionnaireCancelDialogFragment.TAG)
     }
     viewModel.setOnSubmitButtonClickListener {
+      // Claimed here, synchronously on the click, rather than inside the coroutine below: a burst of
+      // taps arrives as several click events dispatched back-to-back on the main thread, and any
+      // claim made after a suspension point would let the rest of the burst straight through.
       if (viewModel.isSubmissionInProgress()) {
         return@setOnSubmitButtonClickListener
       }
+      viewModel.setSubmissionInProgress(true)
       lifecycleScope.launch {
-        viewModel.setSubmissionInProgress(true)
+        var submissionDispatched = false
         try {
           viewModel.validateQuestionnaireAndUpdateUI().let { validationMap ->
             if (validationMap.values.flatten().filterIsInstance<Invalid>().isEmpty()) {
+              submissionDispatched = true
               setFragmentResult(SUBMIT_REQUEST_KEY, Bundle.EMPTY)
             } else {
               val errorViewModel: QuestionnaireValidationErrorViewModel by activityViewModels()
@@ -126,7 +132,18 @@ class QuestionnaireFragment : Fragment() {
             }
           }
         } finally {
-          viewModel.setSubmissionInProgress(false)
+          // Released only when nothing was handed to the client. Once the response has been
+          // dispatched the client owns it, and extracting and saving it takes seconds — releasing
+          // here (as this used to) reopened the button for that whole window, so every further tap
+          // submitted the same questionnaire again and registered a duplicate record. The client
+          // calls [releaseSubmissionLock] if it abandons the submission and wants the button back;
+          // otherwise the screen finishes and the lock goes with it.
+          if (!submissionDispatched) {
+            viewModel.setSubmissionInProgress(false)
+            // The button greyed itself out on the tap. Nothing was handed over, so give it back
+            // rather than waiting for a rebind that a validation failure does not always produce.
+            setSubmitButtonEnabled(true)
+          }
         }
       }
     }
@@ -264,7 +281,13 @@ class QuestionnaireFragment : Fragment() {
           viewModel.setReviewMode(false)
         }
         QuestionnaireValidationErrorMessageDialogFragment.RESULT_VALUE_SUBMIT -> {
-          setFragmentResult(SUBMIT_REQUEST_KEY, Bundle.EMPTY)
+          // "Submit anyway" dispatches a response just like the submit button does, so it has to
+          // take the same lock — the button was released when validation failed and is live again
+          // behind this dialog.
+          if (!viewModel.isSubmissionInProgress()) {
+            viewModel.setSubmissionInProgress(true)
+            setFragmentResult(SUBMIT_REQUEST_KEY, Bundle.EMPTY)
+          }
         }
         else ->
           Timber.e(
@@ -313,6 +336,31 @@ class QuestionnaireFragment : Fragment() {
   suspend fun getQuestionnaireResponse() = viewModel.getQuestionnaireResponse()
 
   fun clearAllAnswers() = viewModel.clearAllAnswers()
+
+  /**
+   * Re-enables submission after the client has abandoned the response it was handed via
+   * [SUBMIT_REQUEST_KEY].
+   *
+   * The submit button locks itself as soon as it dispatches a response and deliberately stays
+   * locked while the client extracts and saves it — that work takes seconds, and leaving the button
+   * live for it is what allowed repeated taps to submit the same questionnaire more than once.
+   *
+   * A client that finishes the screen on success never needs this. A client that keeps the user on
+   * the questionnaire after a failed submission does: call it when abandoning the submission, or
+   * the user is left with a button that no longer responds.
+   */
+  fun releaseSubmissionLock() {
+    viewModel.setSubmissionInProgress(false)
+    setSubmitButtonEnabled(true)
+  }
+
+  /**
+   * The submit button greys itself out when tapped, so releasing the lock has to light it back up.
+   * Null-safe on the view because a client may release the lock after this fragment's view is gone.
+   */
+  private fun setSubmitButtonEnabled(enabled: Boolean) {
+    view?.findViewById<Button>(R.id.submit_questionnaire)?.isEnabled = enabled
+  }
 
   /** Helper to create [QuestionnaireFragment] with appropriate [Bundle] arguments. */
   class Builder {
