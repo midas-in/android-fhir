@@ -1,5 +1,5 @@
 /*
- * Copyright 2023-2024 Google LLC
+ * Copyright 2023-2026 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -3469,6 +3469,89 @@ class QuestionnaireViewModelTest {
       },
     )
   }
+
+  @Test
+  fun `getQuestionnaireResponse() should return the same response when called repeatedly`() =
+    runTest {
+      val viewModel = createQuestionnaireViewModel(questionnaireWithDisabledNestedQuestion())
+
+      val responses = List(5) { viewModel.getQuestionnaireResponse() }
+
+      responses.forEach { response ->
+        assertThat(response.item.single().item.map { it.linkId })
+          .containsExactly("trigger", "last-question")
+          .inOrder()
+      }
+    }
+
+  @Test
+  fun `getQuestionnaireResponse() should not remove disabled questions from the form`() = runTest {
+    val viewModel = createQuestionnaireViewModel(questionnaireWithDisabledNestedQuestion())
+    viewModel.runViewModelBlocking {
+      repeat(5) { viewModel.getQuestionnaireResponse() }
+
+      viewModel
+        .getQuestionnaireItemViewItemList()
+        .map { it.asQuestion() }
+        .single { it.questionnaireItem.linkId == "trigger" }
+        .setAnswer(
+          QuestionnaireResponse.QuestionnaireResponseItemAnswerComponent().apply {
+            value = BooleanType(true)
+          },
+        )
+
+      assertThat(
+          viewModel.getQuestionnaireItemViewItemList().map {
+            it.asQuestion().questionnaireItem.linkId
+          },
+        )
+        .containsExactly("group", "trigger", "dependent-question", "last-question")
+        .inOrder()
+    }
+  }
+
+  @Test
+  fun `getQuestionnaireResponse() should return a response detached from the form`() = runTest {
+    val viewModel = createQuestionnaireViewModel(questionnaireWithDisabledNestedQuestion())
+
+    viewModel.getQuestionnaireResponse().item.single().apply {
+      item.first().addAnswer().value = BooleanType(true)
+      item.removeAt(1)
+    }
+
+    val response = viewModel.getQuestionnaireResponse()
+    assertThat(response.item.single().item.map { it.linkId })
+      .containsExactly("trigger", "last-question")
+      .inOrder()
+    assertThat(response.item.single().item.first().hasAnswer()).isFalse()
+  }
+
+  /** `dependent-question` sits between two enabled questions and stays disabled until `trigger`. */
+  private fun questionnaireWithDisabledNestedQuestion() =
+    Questionnaire().apply {
+      id = "a-questionnaire"
+      addItem().apply {
+        linkId = "group"
+        type = Questionnaire.QuestionnaireItemType.GROUP
+        addItem().apply {
+          linkId = "trigger"
+          type = Questionnaire.QuestionnaireItemType.BOOLEAN
+        }
+        addItem().apply {
+          linkId = "dependent-question"
+          type = Questionnaire.QuestionnaireItemType.BOOLEAN
+          addEnableWhen().apply {
+            question = "trigger"
+            operator = Questionnaire.QuestionnaireItemOperator.EQUAL
+            answer = BooleanType(true)
+          }
+        }
+        addItem().apply {
+          linkId = "last-question"
+          type = Questionnaire.QuestionnaireItemType.BOOLEAN
+        }
+      }
+    }
 
   @Test // https://github.com/google/android-fhir/issues/1664
   fun `getQuestionnaireResponse() should skip questions without matching response`() = runTest {

@@ -56,7 +56,9 @@ object Releases {
     override val artifactId = "data-capture"
     // build8: submit button holds its lock until the client is done with the response it was handed,
     // so repeated taps can no longer register the same case twice.
-    override val version = "1.1.0-preview12-build8-SNAPSHOT"
+    // build9: reading the response no longer removes disabled questions from the live form, so
+    // clients can autosave while the user is still editing.
+    override val version = "1.1.0-preview12-build9-SNAPSHOT"
     override val name = "Android FHIR Structured Data Capture Library"
   }
 
