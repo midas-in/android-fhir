@@ -10,9 +10,9 @@
 ## hapi libs ends
 
 ## sqlcipher starts
-# see (https://github.com/sqlcipher/android-database-sqlcipher/tree/master#proguard)
--keep,includedescriptorclasses class net.sqlcipher.** { *; }
--keep,includedescriptorclasses interface net.sqlcipher.** { *; }
+# see (https://github.com/sqlcipher/sqlcipher-android)
+-keep,includedescriptorclasses class net.zetetic.database.** { *; }
+-keep,includedescriptorclasses interface net.zetetic.database.** { *; }
 ## sqlcipher ends
 
 ## retrofit starts

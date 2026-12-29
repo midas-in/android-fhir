@@ -60,8 +60,6 @@ dependencies {
 
   implementation(project(":datacapture"))
   implementation(Dependencies.Mlkit.barcodeScanning)
-  implementation(Dependencies.Mlkit.objectDetection)
-  implementation(Dependencies.Mlkit.objectDetectionCustom)
   implementation(Dependencies.material)
   implementation(Dependencies.timber)
   implementation(libs.androidx.appcompat)

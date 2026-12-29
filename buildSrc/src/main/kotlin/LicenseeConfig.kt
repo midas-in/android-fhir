@@ -67,7 +67,7 @@ fun Project.configureLicensee() {
     allowDependency("net.zetetic", "android-database-sqlcipher", "4.5.0") {
       because("Custom license, essentially BSD-3. https://www.zetetic.net/sqlcipher/license/")
     }
-    allowDependency("net.zetetic", "android-database-sqlcipher", "4.5.4") {
+    allowDependency("net.zetetic", "sqlcipher-android", "4.13.0") {
       because("Custom license, essentially BSD-3. https://www.zetetic.net/sqlcipher/license/")
     }
 
@@ -130,7 +130,7 @@ fun Project.configureLicensee() {
     allowDependency("com.google.android.gms", "play-services-clearcut", "17.0.0") { because("") }
 
     // ML Kit barcode scanning https://developers.google.com/ml-kit/vision/barcode-scanning/android
-    allowDependency("com.google.android.gms", "play-services-mlkit-barcode-scanning", "16.1.4") {
+    allowDependency("com.google.android.gms", "play-services-mlkit-barcode-scanning", "18.3.1") {
       because("")
     }
 
@@ -143,11 +143,13 @@ fun Project.configureLicensee() {
     allowDependency("com.google.android.gms", "play-services-tasks", "18.0.2") { because("") }
 
     // Barcode Scanning https://developers.google.com/ml-kit/vision/barcode-scanning
-    allowDependency("com.google.mlkit", "barcode-scanning", "16.1.1") { because("") }
+    allowDependency("com.google.mlkit", "barcode-scanning", "17.3.0") { because("") }
+    allowDependency("com.google.mlkit", "barcode-scanning-common", "17.0.0") { because("") }
 
     // MLKit Common https://developers.google.com/ml-kit/vision/barcode-scanning
     allowDependency("com.google.mlkit", "common", "17.1.1") { because("") }
     allowDependency("com.google.mlkit", "common", "18.0.0") { because("") }
+    allowDependency("com.google.mlkit", "common", "18.11.0") { because("") }
 
     allowDependency("com.google.mlkit", "camera", "16.0.0-beta3") { because("") }
 
@@ -164,12 +166,14 @@ fun Project.configureLicensee() {
     // https://developers.google.com/android/reference/com/google/mlkit/vision/common/package-summary
     allowDependency("com.google.mlkit", "vision-common", "16.3.0") { because("") }
     allowDependency("com.google.mlkit", "vision-common", "17.0.0") { because("") }
+    allowDependency("com.google.mlkit", "vision-common", "17.3.0") { because("") }
 
     // Vision Common
     // https://developers.google.com/android/reference/com/google/mlkit/vision/common/package-summary
     allowDependency("com.google.mlkit", "vision-internal-vkp", "18.0.0") { because("") }
 
     allowDependency("com.google.mlkit", "vision-interfaces", "16.0.0") { because("") }
+    allowDependency("com.google.mlkit", "vision-interfaces", "16.3.0") { because("") }
 
     // Glide
     allowDependency("com.github.bumptech.glide", "glide", "4.14.2") {

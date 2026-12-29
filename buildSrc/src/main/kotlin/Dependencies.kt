@@ -86,10 +86,6 @@ object Dependencies {
   object Mlkit {
     const val barcodeScanning =
       "com.google.mlkit:barcode-scanning:${Versions.Mlkit.barcodeScanning}"
-    const val objectDetection =
-      "com.google.mlkit:object-detection:${Versions.Mlkit.objectDetection}"
-    const val objectDetectionCustom =
-      "com.google.mlkit:object-detection-custom:${Versions.Mlkit.objectDetectionCustom}"
   }
 
   const val androidFhirGroup = "org.smartregister"
@@ -117,7 +113,7 @@ object Dependencies {
 
   const val jsonToolsPatch = "com.github.java-json-tools:json-patch:${Versions.jsonToolsPatch}"
   const val material = "com.google.android.material:material:${Versions.material}"
-  const val sqlcipher = "net.zetetic:android-database-sqlcipher:${Versions.sqlcipher}"
+  const val sqlcipher = "net.zetetic:sqlcipher-android:${Versions.sqlcipher}"
   const val timber = "com.jakewharton.timber:timber:${Versions.timber}"
   const val woodstox = "com.fasterxml.woodstox:woodstox-core:${Versions.woodstox}"
   const val xerces = "xerces:xercesImpl:${Versions.xerces}"
@@ -169,7 +165,7 @@ object Dependencies {
     const val material = "1.9.0"
     const val retrofit = "2.9.0"
     const val gsonConverter = "2.1.0"
-    const val sqlcipher = "4.5.4"
+    const val sqlcipher = "4.13.0"
     const val timber = "5.0.1"
     const val woodstox = "6.5.1"
     const val xerces = "2.12.2"
@@ -185,9 +181,7 @@ object Dependencies {
     const val robolectric = "4.10.3"
 
     object Mlkit {
-      const val barcodeScanning = "16.1.1"
-      const val objectDetection = "16.2.3"
-      const val objectDetectionCustom = "16.3.1"
+      const val barcodeScanning = "17.3.0"
     }
 
     const val playServicesLocation = "21.0.1"

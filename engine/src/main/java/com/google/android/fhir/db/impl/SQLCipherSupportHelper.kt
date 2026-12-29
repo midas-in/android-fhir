@@ -27,57 +27,62 @@ import com.google.android.fhir.db.impl.DatabaseImpl.Companion.UNENCRYPTED_DATABA
 import java.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import net.sqlcipher.database.SQLiteDatabase
-import net.sqlcipher.database.SQLiteDatabaseHook
-import net.sqlcipher.database.SQLiteOpenHelper
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteDatabaseHook
+import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import timber.log.Timber
 
 /** A [SupportSQLiteOpenHelper] which initializes a [SQLiteDatabase] with a passphrase. */
 internal class SQLCipherSupportHelper(
   private val configuration: SupportSQLiteOpenHelper.Configuration,
-  hook: SQLiteDatabaseHook? = null,
+  private val hook: SQLiteDatabaseHook? = null,
   private val databaseErrorStrategy: DatabaseErrorStrategy,
   private val passphraseFetcher: () -> ByteArray,
 ) : SupportSQLiteOpenHelper {
 
   init {
-    SQLiteDatabase.loadLibs(configuration.context)
+    System.loadLibrary("sqlcipher")
   }
 
-  private val standardHelper =
+  // The key is a constructor argument in sqlcipher-android, so the helper is built on first use.
+  private val helper = lazy {
+    val key = runBlocking { getPassphraseWithRetry() }
     object :
       SQLiteOpenHelper(
         configuration.context,
         configuration.name,
+        key,
         /* factory= */ null,
         configuration.callback.version,
+        /* minimumSupportedVersion= */ 0,
+        /* errorHandler= */ null,
         hook,
+        /* enableWriteAheadLogging= */ writeAheadLogging,
       ) {
-      override fun onCreate(db: SQLiteDatabase) {
-        configuration.callback.onCreate(db)
-      }
+      override fun onCreate(db: SQLiteDatabase) = configuration.callback.onCreate(db)
 
-      override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+      override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
         configuration.callback.onUpgrade(db, oldVersion, newVersion)
-      }
 
-      override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+      override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
         configuration.callback.onDowngrade(db, oldVersion, newVersion)
-      }
 
-      override fun onOpen(db: SQLiteDatabase) {
-        configuration.callback.onOpen(db)
-      }
+      override fun onOpen(db: SQLiteDatabase) = configuration.callback.onOpen(db)
 
-      override fun onConfigure(db: SQLiteDatabase) {
-        configuration.callback.onConfigure(db)
-      }
+      override fun onConfigure(db: SQLiteDatabase) = configuration.callback.onConfigure(db)
     }
+  }
 
-  override val databaseName = standardHelper.databaseName
+  private val standardHelper by helper
+
+  override val databaseName = configuration.name
+
+  // Room calls this while it is being built; keep the flag so that alone does not fetch the key.
+  private var writeAheadLogging = false
 
   override fun setWriteAheadLoggingEnabled(enabled: Boolean) {
-    standardHelper.setWriteAheadLoggingEnabled(enabled)
+    writeAheadLogging = enabled
+    if (helper.isInitialized()) standardHelper.setWriteAheadLoggingEnabled(enabled)
   }
 
   override val writableDatabase: SupportSQLiteDatabase
@@ -86,14 +91,13 @@ internal class SQLCipherSupportHelper(
         "Unexpected unencrypted database, $UNENCRYPTED_DATABASE_NAME, already exists. " +
           "Check if you have accidentally disabled database encryption across releases."
       }
-      val key = runBlocking { getPassphraseWithRetry() }
       return try {
-        standardHelper.getWritableDatabase(key)
+        standardHelper.writableDatabase
       } catch (ex: SQLiteException) {
         if (databaseErrorStrategy == DatabaseErrorStrategy.RECREATE_AT_OPEN) {
           Timber.w("Fail to open database. Recreating database.")
           configuration.context.getDatabasePath(databaseName).delete()
-          standardHelper.getWritableDatabase(key)
+          standardHelper.writableDatabase
         } else {
           throw ex
         }
@@ -119,10 +123,11 @@ internal class SQLCipherSupportHelper(
     throw lastException ?: DatabaseEncryptionException(Exception(), UNKNOWN)
   }
 
-  override val readableDatabase = writableDatabase
+  override val readableDatabase
+    get() = writableDatabase
 
   override fun close() {
-    standardHelper.close()
+    if (helper.isInitialized()) standardHelper.close()
   }
 
   private companion object {

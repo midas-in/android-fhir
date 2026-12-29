@@ -25,7 +25,7 @@ import com.google.android.fhir.datacapture.contrib.views.barcode.R
 import com.google.android.fhir.datacapture.contrib.views.barcode.mlkit.md.camera.GraphicOverlay
 import com.google.android.gms.common.images.Size
 import com.google.common.truth.Truth.assertThat
-import com.google.mlkit.vision.barcode.Barcode
+import com.google.mlkit.vision.barcode.common.Barcode
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn

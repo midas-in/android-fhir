@@ -28,7 +28,7 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.Observer
-import androidx.lifecycle.ViewModelProviders
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.fhir.datacapture.contrib.views.barcode.R
 import com.google.android.fhir.datacapture.contrib.views.barcode.databinding.FragmentLiveBarcodeBinding
 import com.google.android.fhir.datacapture.contrib.views.barcode.mlkit.md.barcodedetection.BarcodeProcessor
@@ -154,7 +154,7 @@ class LiveBarcodeScanningFragment : DialogFragment(), OnClickListener {
   }
 
   private fun setUpWorkflowModel() {
-    workflowModel = ViewModelProviders.of(this).get(WorkflowModel::class.java)
+    workflowModel = ViewModelProvider(this)[WorkflowModel::class.java]
 
     // Observes the workflow state changes, if happens, update the overlay view indicators and
     // camera preview state.
